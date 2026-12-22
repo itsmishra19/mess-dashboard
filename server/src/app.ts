@@ -14,14 +14,25 @@ import {
   WeeklyMenuRow,
 } from './types.js';
 
-export async function ensureDb(): Promise<void> {
-  await initDb();
+let databaseReady: Promise<void> | undefined;
+
+export function ensureDb(): Promise<void> {
+  if (!databaseReady) {
+    databaseReady = initDb().catch((error: unknown) => {
+      databaseReady = undefined;
+      throw error;
+    });
+  }
+  return databaseReady;
 }
 
 const app = express();
 
 app.use(cors());
 app.use(express.json());
+app.use((_req, _res, next) => {
+  ensureDb().then(() => next(), next);
+});
 
 app.get('/api/health', (_req, res) => {
   res.json({ ok: true, time: new Date().toISOString() });
