@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { AuthUser } from './types';
 import { KioskView } from './components/KioskView';
 import { LoginView } from './components/LoginView';
@@ -7,6 +7,13 @@ import { AdminDashboard } from './components/AdminDashboard';
 import { VendorDashboard } from './components/VendorDashboard';
 
 export const App: React.FC = () => {
+  const [dark, setDark] = useState(() => {
+    try { return localStorage.getItem('mess-theme') === 'dark'; } catch { return false; }
+  });
+  useEffect(() => {
+    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+    try { localStorage.setItem('mess-theme', dark ? 'dark' : 'light'); } catch { /* storage unavailable */ }
+  }, [dark]);
   const [view, setView] = useState<'kiosk' | 'dashboard'>('kiosk');
   const [user, setUser] = useState<AuthUser | null>(null);
 
@@ -24,6 +31,9 @@ export const App: React.FC = () => {
       <header className="topbar">
         <h1>Hostel Mess Management (Prototype)</h1>
         <nav className="nav-buttons">
+          <button type="button" className="nav-btn" onClick={() => setDark(!dark)} aria-pressed={dark}>
+            {dark ? 'Light mode' : 'Dark mode'}
+          </button>
           <button
             type="button"
             className={`nav-btn ${view === 'kiosk' ? 'active' : ''}`}

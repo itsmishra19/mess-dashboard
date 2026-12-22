@@ -96,6 +96,23 @@ export interface TodayStats {
   allTimeUpiRevenue: number;
 }
 
+export interface Overview {
+  days: Array<{ date: string; meals: Record<MealType, number>; total: number }>;
+  forecast: Record<MealType, number | null>;
+  sampleDays: number;
+  ratings: Array<{ meal_type: MealType; average: number; count: number }>;
+  recent: MessEntry[];
+}
+
+export interface PaymentRequest {
+  id: string;
+  payer_name: string;
+  entry_date: string;
+  meal_type: MealType;
+  amount: number;
+  status: 'PENDING' | 'RECORDED';
+}
+
 export type AuthUser =
   | { role: 'student'; student: Student }
   | { role: 'admin'; name: string }

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { api } from '../api';
 import { Student } from '../types';
 import { MessRecordsPanel } from './MessRecordsPanel';
+import { OverviewPanel } from './OverviewPanel';
 
 interface AdminDashboardProps {
   onLogout: () => void;
@@ -17,7 +18,7 @@ const emptyForm = {
 };
 
 export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
-  const [tab, setTab] = useState<'records' | 'students'>('records');
+  const [tab, setTab] = useState<'overview' | 'records' | 'students'>('overview');
   const [students, setStudents] = useState<Student[]>([]);
   const [form, setForm] = useState(emptyForm);
   const [editingId, setEditingId] = useState<number | null>(null);
@@ -96,7 +97,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
           </button>
         </div>
 
-        <div className="tabs" style={{ marginTop: 14, marginBottom: 0 }}>
+      </div>
+      <div className="dashboard-layout">
+        <nav className="dashboard-nav" aria-label="Admin dashboard">
+          <button type="button" className={`tab-btn ${tab === 'overview' ? 'active' : ''}`} onClick={() => setTab('overview')}>
+            Overview
+          </button>
           <button
             type="button"
             className={`tab-btn ${tab === 'records' ? 'active' : ''}`}
@@ -117,9 +123,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
           >
             Student Database ({students.length})
           </button>
-        </div>
-      </div>
+        </nav>
+        <div className="dashboard-content">
 
+      {tab === 'overview' && <OverviewPanel />}
       {tab === 'records' && <MessRecordsPanel refreshTrigger={refreshTick} />}
 
       {tab === 'students' && (
@@ -271,6 +278,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
           </div>
         </div>
       )}
+        </div>
+      </div>
     </div>
   );
 };

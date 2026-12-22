@@ -1,6 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { api } from '../api';
 import { MEAL_TIMINGS, MEAL_TYPES, MealType, MessEntry, Student, TodayStats } from '../types';
+import { QrCode } from './QrCode';
+import { QrScanner } from './QrScanner';
 
 function detectCurrentMeal(): MealType {
   const hour = new Date().getHours();
@@ -12,6 +14,8 @@ function detectCurrentMeal(): MealType {
 
 export const KioskView: React.FC = () => {
   const [selectedMeal, setSelectedMeal] = useState<MealType>(detectCurrentMeal);
+  const detectedMeal = useRef(detectCurrentMeal());
+  const [scanning, setScanning] = useState(false);
   const [rollNo, setRollNo] = useState('');
   const [isGuestMode, setIsGuestMode] = useState(false);
   const [guestName, setGuestName] = useState('');
@@ -46,6 +50,17 @@ export const KioskView: React.FC = () => {
 
   useEffect(() => {
     loadStats();
+  }, []);
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      const meal = detectCurrentMeal();
+      if (meal !== detectedMeal.current) {
+        detectedMeal.current = meal;
+        setSelectedMeal(meal);
+      }
+    }, 60000);
+    return () => clearInterval(timer);
   }, []);
 
   useEffect(() => {
@@ -208,6 +223,7 @@ export const KioskView: React.FC = () => {
               <button type="submit" className="primary" disabled={loading || !rollNo.trim()}>
                 {loading ? 'Checking...' : `Enter ${selectedMeal}`}
               </button>
+              <button type="button" onClick={() => setScanning(true)} disabled={loading}>Scan QR</button>
             </div>
           ) : (
             <div className="row" style={{ alignItems: 'flex-end' }}>
@@ -301,6 +317,12 @@ export const KioskView: React.FC = () => {
         {errorMsg && <div className="alert error">{errorMsg}</div>}
       </div>
 
+      {scanning && <QrScanner onClose={() => setScanning(false)} onScan={(value) => {
+        setScanning(false);
+        setRollNo(value);
+        void handleCheckin(undefined, value);
+      }} />}
+
       {paymentModal && (
         <div className="modal-backdrop">
           <div className="modal">
@@ -312,19 +334,18 @@ export const KioskView: React.FC = () => {
               Meal: <strong>{paymentModal.mealType}</strong> • Amount: <strong>₹{paymentModal.price}</strong>
             </p>
 
-            <div className="qr-placeholder">
-              <div style={{ fontWeight: 700, fontSize: 14, marginBottom: 6 }}>[ UPI QR CODE ]</div>
-              <div>Pay ₹{paymentModal.price}</div>
-              <div>UPI ID: collegemess@upi</div>
-              <div style={{ marginTop: 6, color: '#6b7280' }}>Scan with any UPI app</div>
-            </div>
+            {import.meta.env.VITE_UPI_ID ? <div className="qr-center">
+              <QrCode label="UPI payment QR" value={`upi://pay?pa=${encodeURIComponent(import.meta.env.VITE_UPI_ID)}&pn=College%20Mess&am=${paymentModal.price}&cu=INR`} />
+              <p>Scan with a UPI app · ₹{paymentModal.price}</p>
+            </div> : <p className="alert info">Set VITE_UPI_ID to display a payment QR code.</p>}
+            <p className="muted">Payment is recorded manually. Confirm only after checking receipt.</p>
 
             <div className="row" style={{ justifyContent: 'flex-end', marginTop: 14 }}>
               <button type="button" onClick={() => setPaymentModal(null)} disabled={loading}>
                 Cancel
               </button>
               <button type="button" className="success" onClick={handleConfirmUpiPayment} disabled={loading}>
-                {loading ? 'Recording...' : 'Simulate Payment Success'}
+                {loading ? 'Recording...' : 'Confirm payment received'}
               </button>
             </div>
           </div>

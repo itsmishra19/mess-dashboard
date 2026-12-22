@@ -5,6 +5,8 @@ import {
   MealPrice,
   MealType,
   MenuMeta,
+  Overview,
+  PaymentRequest,
   MessEntry,
   Student,
   TodayStats,
@@ -16,6 +18,10 @@ async function request<T>(url: string, options?: RequestInit): Promise<T> {
     headers: { 'Content-Type': 'application/json' },
     ...options,
   });
+  const contentType = res.headers.get('content-type') || '';
+  if (!contentType.includes('application/json')) {
+    throw new Error('The API returned an unexpected response. Please try again.');
+  }
   const data = await res.json();
   if (!res.ok) {
     throw new Error(data.error || 'Request failed');
@@ -24,6 +30,8 @@ async function request<T>(url: string, options?: RequestInit): Promise<T> {
 }
 
 export const api = {
+  getOverview: () => request<Overview>('/api/overview'),
+  getPayments: () => request<PaymentRequest[]>('/api/payments'),
   login: (body: { role: 'student' | 'admin' | 'vendor'; roll_no?: string; password?: string }) =>
     request<AuthUser>('/api/auth/login', { method: 'POST', body: JSON.stringify(body) }),
 
@@ -57,9 +65,11 @@ export const api = {
 
   getTodayStats: () => request<TodayStats>('/api/stats/today'),
 
-  getEntries: (filters: { date?: string; meal_type?: string; roll_no?: string }) => {
+  getEntries: (filters: { date?: string; from?: string; to?: string; meal_type?: string; roll_no?: string }) => {
     const params = new URLSearchParams();
     if (filters.date) params.set('date', filters.date);
+    if (filters.from) params.set('from', filters.from);
+    if (filters.to) params.set('to', filters.to);
     if (filters.meal_type) params.set('meal_type', filters.meal_type);
     if (filters.roll_no) params.set('roll_no', filters.roll_no);
     return request<MessEntry[]>(`/api/entries?${params.toString()}`);

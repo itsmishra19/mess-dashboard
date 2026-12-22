@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { api } from '../api';
-import { MEAL_TYPES, MealPrice, MessEntry, TodayStats } from '../types';
-import { exportEntriesToCsv } from '../utils';
+import { MEAL_TYPES, MealPrice, MessEntry, PaymentRequest, TodayStats } from '../types';
+import { exportEntriesToCsv, exportEntriesToExcel } from '../utils';
 
 interface MessRecordsPanelProps {
   refreshTrigger?: number;
@@ -11,8 +11,11 @@ export const MessRecordsPanel: React.FC<MessRecordsPanelProps> = ({ refreshTrigg
   const [stats, setStats] = useState<TodayStats | null>(null);
   const [entries, setEntries] = useState<MessEntry[]>([]);
   const [prices, setPrices] = useState<MealPrice[]>([]);
+  const [payments, setPayments] = useState<PaymentRequest[]>([]);
+  const [paymentError, setPaymentError] = useState('');
 
   const [filterDate, setFilterDate] = useState('');
+  const [filterTo, setFilterTo] = useState('');
   const [filterMeal, setFilterMeal] = useState('ALL');
   const [filterRoll, setFilterRoll] = useState('');
   const [loading, setLoading] = useState(false);
@@ -21,9 +24,15 @@ export const MessRecordsPanel: React.FC<MessRecordsPanelProps> = ({ refreshTrigg
   const loadAll = async () => {
     setLoading(true);
     try {
+      try {
+        setPayments(await api.getPayments());
+        setPaymentError('');
+      } catch {
+        setPaymentError('Payment records could not be loaded.');
+      }
       const [s, e, p] = await Promise.all([
         api.getTodayStats(),
-        api.getEntries({ date: filterDate, meal_type: filterMeal, roll_no: filterRoll }),
+        api.getEntries({ from: filterDate, to: filterTo, meal_type: filterMeal, roll_no: filterRoll }),
         api.getPrices(),
       ]);
       setStats(s);
@@ -43,7 +52,8 @@ export const MessRecordsPanel: React.FC<MessRecordsPanelProps> = ({ refreshTrigg
     setLoading(true);
     try {
       const data = await api.getEntries({
-        date: filterDate,
+        from: filterDate,
+        to: filterTo,
         meal_type: filterMeal,
         roll_no: filterRoll,
       });
@@ -55,6 +65,7 @@ export const MessRecordsPanel: React.FC<MessRecordsPanelProps> = ({ refreshTrigg
 
   const handleResetFilters = async () => {
     setFilterDate('');
+    setFilterTo('');
     setFilterMeal('ALL');
     setFilterRoll('');
     setLoading(true);
@@ -125,6 +136,20 @@ export const MessRecordsPanel: React.FC<MessRecordsPanelProps> = ({ refreshTrigg
       )}
 
       <div className="card">
+        <h3>Payment requests</h3>
+        <p className="muted">Recorded payments are manually confirmed at the kiosk.</p>
+        {paymentError && <p role="alert">{paymentError}</p>}
+        <div className="table-wrap"><table>
+          <thead><tr><th>Date</th><th>Payer</th><th>Meal</th><th>Amount</th><th>Status</th></tr></thead>
+          <tbody>{payments.map(p => <tr key={p.id}>
+            <td>{p.entry_date}</td><td>{p.payer_name}</td><td>{p.meal_type}</td><td>₹{p.amount}</td>
+            <td><span className={'badge ' + (p.status === 'RECORDED' ? 'green' : 'amber')}>{p.status}</span></td>
+          </tr>)}</tbody>
+        </table></div>
+        {!payments.length && !paymentError && <p className="muted">No payment requests yet.</p>}
+      </div>
+
+      <div className="card">
         <h3>Non-Hostelite / Guest Meal Rates (INR)</h3>
         <form onSubmit={handleSavePrices}>
           <div className="grid-4">
@@ -156,6 +181,11 @@ export const MessRecordsPanel: React.FC<MessRecordsPanelProps> = ({ refreshTrigg
       <div className="card">
         <div className="row" style={{ justifyContent: 'space-between', marginBottom: 12 }}>
           <h3 style={{ margin: 0 }}>Mess Entry Logs ({entries.length})</h3>
+          <div className="row">
+          <button type="button" className="small" disabled={!entries.length} onClick={() => {
+            void exportEntriesToExcel(entries, 'mess-records-' + (filterDate || 'all') + '.xlsx')
+              .catch(() => setPaymentError('Excel export failed. Try CSV export.'));
+          }}>Export Excel</button>
           <button
             type="button"
             className="success small"
@@ -164,12 +194,17 @@ export const MessRecordsPanel: React.FC<MessRecordsPanelProps> = ({ refreshTrigg
           >
             Export CSV ({entries.length} rows)
           </button>
+          </div>
         </div>
 
         <form onSubmit={handleFilter} className="row" style={{ marginBottom: 12, alignItems: 'flex-end' }}>
           <div style={{ minWidth: 150 }}>
-            <label>Date</label>
+            <label>From date</label>
             <input type="date" value={filterDate} onChange={(e) => setFilterDate(e.target.value)} />
+          </div>
+          <div style={{ minWidth: 150 }}>
+            <label>To date</label>
+            <input type="date" min={filterDate || undefined} value={filterTo} onChange={(e) => setFilterTo(e.target.value)} />
           </div>
           <div style={{ minWidth: 140 }}>
             <label>Meal</label>

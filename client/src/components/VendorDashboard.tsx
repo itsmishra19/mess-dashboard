@@ -2,13 +2,14 @@ import React, { useEffect, useState } from 'react';
 import { api } from '../api';
 import { MealFeedback, MenuMeta, WeeklyMenuRow } from '../types';
 import { MessRecordsPanel } from './MessRecordsPanel';
+import { OverviewPanel } from './OverviewPanel';
 
 interface VendorDashboardProps {
   onLogout: () => void;
 }
 
 export const VendorDashboard: React.FC<VendorDashboardProps> = ({ onLogout }) => {
-  const [tab, setTab] = useState<'records' | 'menu' | 'feedback'>('records');
+  const [tab, setTab] = useState<'overview' | 'records' | 'menu' | 'feedback'>('overview');
   const [meta, setMeta] = useState<MenuMeta>({ month_title: '', vendor_note: '' });
   const [rows, setRows] = useState<WeeklyMenuRow[]>([]);
   const [feedback, setFeedback] = useState<MealFeedback[]>([]);
@@ -64,7 +65,12 @@ export const VendorDashboard: React.FC<VendorDashboardProps> = ({ onLogout }) =>
           </button>
         </div>
 
-        <div className="tabs" style={{ marginTop: 14, marginBottom: 0 }}>
+      </div>
+      <div className="dashboard-layout">
+        <nav className="dashboard-nav" aria-label="Vendor dashboard">
+          <button type="button" className={`tab-btn ${tab === 'overview' ? 'active' : ''}`} onClick={() => setTab('overview')}>
+            Overview
+          </button>
           <button
             type="button"
             className={`tab-btn ${tab === 'records' ? 'active' : ''}`}
@@ -95,9 +101,10 @@ export const VendorDashboard: React.FC<VendorDashboardProps> = ({ onLogout }) =>
           >
             Student Feedback ({feedback.length})
           </button>
-        </div>
-      </div>
+        </nav>
+        <div className="dashboard-content">
 
+      {tab === 'overview' && <OverviewPanel />}
       {tab === 'records' && <MessRecordsPanel refreshTrigger={refreshTick} />}
 
       {tab === 'menu' && (
@@ -234,6 +241,8 @@ export const VendorDashboard: React.FC<VendorDashboardProps> = ({ onLogout }) =>
           </div>
         </div>
       )}
+        </div>
+      </div>
     </div>
   );
 };

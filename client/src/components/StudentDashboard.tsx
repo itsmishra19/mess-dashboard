@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { api } from '../api';
+import { QrCode } from './QrCode';
+import { MealReminder } from './MealReminder';
 import {
   AttendanceResponse,
   MEAL_TIMINGS,
@@ -113,6 +115,14 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({ student, onL
         </div>
       </div>
 
+      <MealReminder />
+      <details className="card">
+        <summary>My kiosk QR code</summary>
+        <div className="qr-center">
+          <QrCode value={student.roll_no} label="Student roll number QR code" />
+          <p>Scan at the kiosk to enter {student.roll_no}.</p>
+        </div>
+      </details>
       {tab === 'attendance' && (
         <div>
           {attendance && (
