@@ -1,10 +1,17 @@
 {
-  "buildCommand": "npm --prefix client install && npm --prefix client run build",
-  "outputDirectory": "client/dist",
-  "rewrites": [
-    {
-      "source": "/api/(.*)",
-      "destination": "/api"
+  "services": {
+    "client": {
+      "root": "client/",
+      "framework": "vite"
+    },
+    "server": {
+      "root": "server/",
+      "framework": "express",
+      "entrypoint": "src/vercel.ts"
     }
+  },
+  "rewrites": [
+    { "source": "/api/(.*)", "destination": { "service": "server" } },
+    { "source": "/(.*)", "destination": { "service": "client" } }
   ]
 }
